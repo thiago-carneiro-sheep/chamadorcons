@@ -329,7 +329,7 @@
   </section>
 </main>
 
-<div class="app-version">Versão 1.019 — Desenvolvido e programado por Thiago Carneiro de Oliveira</div>
+<div class="app-version">Versão 1.020 — Desenvolvido e programado por Thiago Carneiro de Oliveira</div>
 
 <script>
   const STORAGE_KEY = 'cp_codigo_unidade';
@@ -392,6 +392,18 @@
     flash('Código da unidade salvo: ' + codigo);
   });
 
+  // Envia a mensagem ao ntfy.sh. Tenta GET primeiro (redes com filtro costumam bloquear POST)
+  // e, se não houver nenhuma resposta, tenta POST como reserva.
+  async function enviarMensagem(payload){
+    const base = 'https://ntfy.sh/' + topicName();
+    const corpo = JSON.stringify(payload);
+    try{
+      return await fetch(base + '/publish?message=' + encodeURIComponent(corpo), { cache: 'no-store' });
+    }catch(_){
+      return await fetch(base, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: corpo });
+    }
+  }
+
   // Explica por que o envio falhou, testando se o servidor de mensagens está acessível
   async function explicarFalha(e){
     if(e && e.status === 429){
@@ -406,7 +418,7 @@
       const r = await fetch('https://ntfy.sh/v1/health', { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(t);
       if(r.ok){
-        return 'O servidor de mensagens está acessível, mas recusou o envio (possível limite diário do serviço gratuito, cerca de 250 chamadas por dia). Tente de novo mais tarde.';
+        return 'O servidor de mensagens está acessível, mas o envio não foi concluído. Pode ser bloqueio da rede ou limite do serviço gratuito. Tente de novo.';
       }
     }catch(_){}
     return 'Sem acesso ao servidor de mensagens (ntfy.sh): verifique a internet ou se algum bloqueador/antivírus está bloqueando.';
@@ -431,11 +443,7 @@
     const payload = { nome, consultorio: selectedRoom, ts: Date.now() };
     callBtn.disabled = true;
     try{
-      const resp = await fetch('https://ntfy.sh/' + topicName(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload),
-      });
+      const resp = await enviarMensagem(payload);
       if(!resp.ok){ const err = new Error('falha no envio'); err.status = resp.status; throw err; }
       flash('Chamada enviada: ' + nome + ' → ' + selectedRoom);
       history.unshift(payload);
