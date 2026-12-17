@@ -339,6 +339,13 @@
     font-size:14px;
     font-style:italic;
   }
+  /* ---- Versão / crédito (fixo no canto, não altera o layout) ---- */
+  .app-version{
+    position:fixed; right:14px; bottom:6px;
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    color:var(--ink); opacity:.65; pointer-events:none; z-index:5;
+    text-align:right; max-width:60vw;
+  }
 </style>
 </head>
 <body>
@@ -428,6 +435,8 @@
     <div id="historyList"><p class="empty">Nenhuma chamada realizada ainda.</p></div>
   </section>
 </main>
+
+<div class="app-version">Versão 1.019 — Desenvolvido e programado por Thiago Carneiro de Oliveira</div>
 
 <script>
   const STORAGE_KEY = 'cp_codigo_unidade';
@@ -579,12 +588,32 @@
     flash('Código da unidade salvo: ' + codigo);
   });
 
+  // Explica por que o envio falhou, testando se o servidor de mensagens está acessível
+  async function explicarFalha(e){
+    if(e && e.status === 429){
+      return 'Limite do servidor de mensagens atingido (erro 429): o serviço gratuito permite cerca de 250 chamadas por dia por internet. Tente de novo mais tarde.';
+    }
+    if(e && e.status){
+      return 'Falha ao enviar (erro ' + e.status + ').';
+    }
+    try{
+      const ctl = new AbortController();
+      const t = setTimeout(()=> ctl.abort(), 6000);
+      const r = await fetch('https://ntfy.sh/v1/health', { signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if(r.ok){
+        return 'O servidor de mensagens está acessível, mas recusou o envio (possível limite diário do serviço gratuito, cerca de 250 chamadas por dia). Tente de novo mais tarde.';
+      }
+    }catch(_){}
+    return 'Sem acesso ao servidor de mensagens (ntfy.sh): verifique a internet ou se algum bloqueador/antivírus está bloqueando.';
+  }
+
   const flashEl = document.getElementById('flash');
   let flashTimer;
-  function flash(msg){
+  function flash(msg, ms){
     flashEl.textContent = msg;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(()=> flashEl.textContent = '', 3000);
+    flashTimer = setTimeout(()=> flashEl.textContent = '', ms || 3000);
   }
 
   const callBtn = document.getElementById('callBtn');
@@ -610,7 +639,7 @@
       history = history.slice(0, 20);
       renderHistory();
     }catch(e){
-      flash(e && e.status === 429 ? 'Limite do servidor de mensagens atingido (erro 429) — pode ser o limite diário do serviço gratuito. Tente de novo mais tarde.' : (e && e.status ? 'Falha ao enviar (erro ' + e.status + ').' : 'Falha ao enviar — verifique sua conexão com a internet.'));
+      explicarFalha(e).then(m => flash(m, 14000));
     }finally{
       callBtn.disabled = false;
     }
@@ -636,7 +665,7 @@
       nomeInput.value = '';
       nomeInput.focus();
     }catch(e){
-      flash(e && e.status === 429 ? 'Limite do servidor de mensagens atingido (erro 429) — pode ser o limite diário do serviço gratuito. Tente de novo mais tarde.' : (e && e.status ? 'Falha ao enviar (erro ' + e.status + ').' : 'Falha ao enviar — verifique sua conexão com a internet.'));
+      explicarFalha(e).then(m => flash(m, 14000));
     }finally{
       callBtn.disabled = false;
     }
