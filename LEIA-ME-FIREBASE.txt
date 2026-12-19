@@ -1,0 +1,47 @@
+COMO LIGAR O FIREBASE (leva uns 15 minutos)
+===========================================
+Os nomes dos menus do Firebase podem variar um pouco, mas o caminho é este.
+
+1) Acesse https://console.firebase.google.com e entre com uma conta Google.
+   Clique em "Criar um projeto", dê um nome qualquer (ex.: chamador-ubs)
+   e pode DESLIGAR o Google Analytics.
+
+2) No menu da esquerda: "Criação" (Build) > "Realtime Database" > "Criar banco de dados".
+   - Localização: pode ser a padrão (Estados Unidos).
+   - Modo: escolha "Modo bloqueado" (as regras abaixo liberam só o necessário).
+
+3) Abra a aba "Regras", APAGUE tudo, cole o texto abaixo e clique em "Publicar":
+
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "chamadas": {
+      "$canal": {
+        ".read": true,
+        ".write": true,
+        "$id": {
+          ".validate": "newData.hasChildren(['nome', 'ts'])"
+        }
+      }
+    }
+  }
+}
+
+4) Abra a aba "Dados". No topo aparece a URL do banco, parecida com:
+      https://chamador-ubs-default-rtdb.firebaseio.com
+   Copie essa URL.
+
+5) Abra o arquivo config.js, cole a URL entre as aspas da última linha e salve:
+      window.CHAMADOR_DB = 'https://chamador-ubs-default-rtdb.firebaseio.com';
+
+6) Envie para o GitHub (junto com os outros arquivos): config.js e rede.js
+   (e as telas .html da versão 1.023). Depois dê Ctrl+F5 em todas as telas.
+
+PRONTO: com a URL preenchida, TODAS as telas passam a usar o Firebase.
+Para voltar ao ntfy.sh, deixe o config.js assim:  window.CHAMADOR_DB = '';
+
+OBSERVAÇÕES
+- Use o MESMO código da unidade em todas as telas (ícone da engrenagem).
+- Se aparecer "O Firebase recusou o envio (erro 401/403)": as regras do passo 3 não foram publicadas.
+- Se aparecer "Sem acesso ao Firebase": a internet caiu ou a rede da unidade bloqueia firebaseio.com.

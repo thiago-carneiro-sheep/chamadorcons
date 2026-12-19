@@ -12,6 +12,8 @@
     window.location.href = 'index.html';
   }
 </script>
+<script src="config.js"></script>
+<script src="rede.js"></script>
 <style>
   :root{
     --ink:#10262A;
@@ -321,11 +323,14 @@
   </section>
 </main>
 
-<div class="app-version">Versão 1.020 — Desenvolvido e programado por Thiago Carneiro de Oliveira</div>
+<div class="app-version">Versão 1.023 — Desenvolvido e programado por Thiago Carneiro de Oliveira</div>
 
 <script>
   const STORAGE_KEY = 'cp_codigo_unidade';
-  let codigo = localStorage.getItem(STORAGE_KEY) || 'clinica-01';
+  // Código padrão único (o antigo 'clinica-01' foi barrado no servidor de mensagens, erro 403).
+  const CODIGO_PADRAO = 'cf-18073298ffc2';
+  let codigo = localStorage.getItem(STORAGE_KEY);
+  if(!codigo || codigo === 'clinica-01'){ codigo = CODIGO_PADRAO; }
   document.getElementById('codeInput').value = codigo;
 
   let selectedRoom = 'Farmácia';
@@ -342,9 +347,40 @@
   function sanitize(c){ return c.toLowerCase().replace(/[^a-z0-9-]/g, '-'); }
   function topicName(){ return 'chamadorcons-' + sanitize(codigo); }
 
+  // ---- Confirmação de entrega: a própria mensagem volta pelo WebSocket (o "eco") ----
+  const aguardandoEco = {};
+  function tratarEco(ev){
+    try{
+      const w = JSON.parse(ev.data);
+      if(w.event === 'message' && w.message){
+        const d = JSON.parse(w.message);
+        if(d && d.ts && aguardandoEco[d.ts]){ aguardandoEco[d.ts](); delete aguardandoEco[d.ts]; }
+      }
+    }catch(_){}
+  }
+  function esperarEco(ts, ms){
+    return new Promise(resolve=>{
+      const t = setTimeout(()=>{ delete aguardandoEco[ts]; resolve(false); }, ms);
+      aguardandoEco[ts] = ()=>{ clearTimeout(t); resolve(true); };
+    });
+  }
+
   let retryDelay = 4000;
+  let statusTimer = null;
+  function iniciarStatusFirebase(){
+    clearInterval(statusTimer);
+    setStatus('connecting');
+    const checar = ()=> Rede.verificar(topicName()).then(ok => setStatus(ok ? 'online' : 'offline'));
+    checar();
+    statusTimer = setInterval(checar, 20000);
+  }
   function connect(){
     clearTimeout(reconnectTimer);
+    if(window.Rede && Rede.ativo()){
+      if(socket){ const old = socket; socket = null; try{ old.close(); }catch(e){} }
+      iniciarStatusFirebase();
+      return;
+    }
     if(socket){ const old = socket; socket = null; try{ old.close(); }catch(e){} }
     setStatus('connecting');
     const ws = new WebSocket('wss://ntfy.sh/' + topicName() + '/ws');
@@ -357,6 +393,7 @@
       retryDelay = Math.min(retryDelay * 2, 60000); // espera cada vez mais, até 60s
     });
     ws.addEventListener('error', ()=>{ if(socket === ws) setStatus('offline'); });
+    ws.addEventListener('message', tratarEco);
   }
   connect();
 
@@ -377,20 +414,31 @@
     flash('Código da unidade salvo: ' + codigo);
   });
 
-  // Envia a mensagem ao ntfy.sh. Tenta GET primeiro (redes com filtro costumam bloquear POST)
-  // e, se não houver nenhuma resposta, tenta POST como reserva.
+  // Envia a mensagem ao ntfy.sh, tentando 3 caminhos:
+  // 1) GET comum (dá para ler o erro do servidor); 2) GET sem o cabeçalho Origin, confirmado pelo eco no
+  // WebSocket (alguns filtros/servidores recusam requisições de página mas aceitam esta); 3) POST.
   async function enviarMensagem(payload){
+    if(window.Rede && Rede.ativo()) return Rede.publicar(topicName(), payload);
     const base = 'https://ntfy.sh/' + topicName();
     const corpo = JSON.stringify(payload);
+    const url = base + '/publish?message=' + encodeURIComponent(corpo);
     try{
-      return await fetch(base + '/publish?message=' + encodeURIComponent(corpo), { cache: 'no-store' });
-    }catch(_){
-      return await fetch(base, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: corpo });
-    }
+      return await fetch(url, { cache: 'no-store' });
+    }catch(_){}
+    try{
+      const eco = esperarEco(payload.ts, 4000);
+      await fetch(url, { mode: 'no-cors', cache: 'no-store' });
+      if(await eco) return { ok: true };
+    }catch(_){}
+    return await fetch(base, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: corpo });
   }
 
   // Explica por que o envio falhou, testando se o servidor de mensagens está acessível
   async function explicarFalha(e){
+    if(window.Rede && Rede.ativo()){
+      if(e && e.status) return 'O Firebase recusou o envio (erro ' + e.status + '). Confira as regras do banco de dados.';
+      return 'Sem acesso ao Firebase (firebaseio.com): verifique a internet ou se a rede da unidade está bloqueando.';
+    }
     if(e && e.status === 429){
       return 'Limite do servidor de mensagens atingido (erro 429): o serviço gratuito permite cerca de 250 chamadas por dia por internet. Tente de novo mais tarde.';
     }
@@ -403,7 +451,7 @@
       const r = await fetch('https://ntfy.sh/v1/health', { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(t);
       if(r.ok){
-        return 'O servidor de mensagens está acessível, mas o envio não foi concluído. Pode ser bloqueio da rede ou limite do serviço gratuito. Tente de novo.';
+        return 'O servidor de mensagens está acessível, mas o envio não foi concluído. Pode ser bloqueio da rede, do canal ou limite do serviço gratuito. Se continuar, troque o código da unidade (⚙) em todas as telas.';
       }
     }catch(_){}
     return 'Sem acesso ao servidor de mensagens (ntfy.sh): verifique a internet ou se algum bloqueador/antivírus está bloqueando.';

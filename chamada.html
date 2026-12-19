@@ -12,6 +12,8 @@
     window.location.href = 'index.html';
   }
 </script>
+<script src="config.js"></script>
+<script src="rede.js"></script>
 <style>
   :root{
     --bg:#0E2226;
@@ -270,13 +272,16 @@
   <h2>Últimas chamadas</h2>
   <div class="board" id="board"><span style="color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:13px;">Nenhuma chamada ainda.</span></div>
   <div style="margin-top:14px; text-align:center; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); opacity:.7;">
-    Versão 1.020 — Desenvolvido e programado por Thiago Carneiro de Oliveira
+    Versão 1.023 — Desenvolvido e programado por Thiago Carneiro de Oliveira
   </div>
 </footer>
 
 <script>
   const STORAGE_KEY = 'cp_codigo_unidade';
-  let codigo = localStorage.getItem(STORAGE_KEY) || 'clinica-01';
+  // Código padrão único (o antigo 'clinica-01' foi barrado no servidor de mensagens, erro 403).
+  const CODIGO_PADRAO = 'cf-18073298ffc2';
+  let codigo = localStorage.getItem(STORAGE_KEY);
+  if(!codigo || codigo === 'clinica-01'){ codigo = CODIGO_PADRAO; }
   document.getElementById('codeInput').value = codigo;
 
   // relógio
@@ -298,8 +303,16 @@
   function topicName(){ return 'chamadorcons-' + sanitize(codigo); }
 
   let retryDelay = 4000;
+  let pararFirebase = null;
   function connect(){
     clearTimeout(reconnectTimer);
+    if(pararFirebase){ pararFirebase(); pararFirebase = null; }
+    if(window.Rede && Rede.ativo()){
+      if(socket){ const old = socket; socket = null; try{ old.close(); }catch(e){} }
+      setStatus('connecting');
+      pararFirebase = Rede.assinar(topicName(), handleCall, ok => setStatus(ok ? 'online' : 'offline'));
+      return;
+    }
     if(socket){ const old = socket; socket = null; try{ old.close(); }catch(e){} }
     setStatus('connecting');
     const ws = new WebSocket('wss://ntfy.sh/' + topicName() + '/ws');
