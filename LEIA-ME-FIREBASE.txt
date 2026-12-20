@@ -45,3 +45,11 @@ OBSERVAÇÕES
 - Use o MESMO código da unidade em todas as telas (ícone da engrenagem).
 - Se aparecer "O Firebase recusou o envio (erro 401/403)": as regras do passo 3 não foram publicadas.
 - Se aparecer "Sem acesso ao Firebase": a internet caiu ou a rede da unidade bloqueia firebaseio.com.
+
+TEMA DE NATAL
+=============
+O visual de Natal (neve, guirlanda de luzes, faixa de bengala doce, cores de Natal) fica ligado pelo config.js:
+      window.CHAMADOR_TEMA = 'natal';
+Depois das festas, para voltar ao visual normal, deixe assim e envie o config.js de novo:
+      window.CHAMADOR_TEMA = '';
+Os arquivos novos do tema são: tema.js (e a linha no config.js).
