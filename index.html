@@ -152,8 +152,43 @@
     20%,60%{transform:translateX(-6px);}
     40%,80%{transform:translateX(6px);}
   }
+
+  /* ---- versão / crédito ---- */
+  .app-version{
+    position:fixed; right:14px; bottom:6px;
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    color:var(--ink); opacity:.65; pointer-events:none; z-index:5;
+    text-align:right; max-width:90vw;
+  }
+  /* ---- janela de saudação (login Flamengo) ---- */
+  .saudacao-fundo{
+    position:fixed; inset:0; z-index:200; display:none;
+    align-items:center; justify-content:center; padding:20px;
+    background:rgba(0,0,0,.78);
+  }
+  .saudacao-fundo.aberta{ display:flex; }
+  .saudacao-caixa{
+    width:100%; max-width:420px; text-align:center; color:#FFFFFF;
+    background:#0D0D0D; border:2px solid #C8102E; border-radius:14px;
+    padding:0 28px 28px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.6);
+    animation:saudacao-entra .35s ease;
+  }
+  .saudacao-listras{
+    height:14px; margin:0 -28px 24px;
+    background:repeating-linear-gradient(90deg,#C8102E 0 20px,#000000 20px 40px);
+  }
+  .saudacao-caixa h2{ margin:0 0 22px; font-size:24px; line-height:1.25; font-weight:800; }
+  .saudacao-caixa button{
+    min-width:130px; padding:14px 28px; border:none; border-radius:10px; cursor:pointer;
+    background:#C8102E; color:#FFFFFF; font-family:'JetBrains Mono',monospace;
+    font-weight:700; font-size:18px; letter-spacing:.12em; box-shadow:0 3px 0 #7A0A1C;
+  }
+  .saudacao-caixa button:hover{ background:#E01836; }
+  .saudacao-caixa button:active{ transform:translateY(3px); box-shadow:0 0 0 #7A0A1C; }
+  @keyframes saudacao-entra{ from{ opacity:0; transform:scale(.92); } to{ opacity:1; transform:scale(1); } }
 </style>
 <script src="config.js"></script>
+<script src="versao.js"></script>
 <script src="tema.js"></script>
 </head>
 <body>
@@ -183,6 +218,16 @@
   </form>
 </div>
 
+<div class="app-version" data-versao>Desenvolvido e programado por Thiago Carneiro de Oliveira</div>
+
+<div class="saudacao-fundo" id="saudacao" role="dialog" aria-modal="true" aria-labelledby="saudacaoTexto">
+  <div class="saudacao-caixa">
+    <div class="saudacao-listras"></div>
+    <h2 id="saudacaoTexto"></h2>
+    <button type="button" id="saudacaoBtn"></button>
+  </div>
+</div>
+
 <script>
   const ACCOUNTS = [
     { user: 'medicos',     pass: 'med123',    redirect: 'chamador.html',        flag: 'cp_auth_chamador'        },
@@ -194,6 +239,9 @@
     { user: 'adms',        pass: 'adm123',    redirect: 'chamadoradms.html',    flag: 'cp_auth_chamadoradms'    },
     { user: 'emulti',      pass: 'emulti123', redirect: 'chamadoremulti.html',  flag: 'cp_auth_chamadoremulti'  },
     { user: 'acao',        pass: 'acao',      redirect: 'chamadoracao.html',    flag: 'cp_auth_chamadoracao'    },
+    // mesmo painel dos enfermeiros, com visual rubro-negro e janela de saudação ao entrar
+    { user: 'enfermeirosfla', pass: 'fla123', redirect: 'chamadorenf.html',     flag: 'cp_auth_chamadorenf',
+      tema: 'fla', saudacao: 'Saudações Rubro-Negra Susana!', botao: 'SRN' },
   ];
 
   const eyeBtn = document.getElementById('eyeBtn');
@@ -220,7 +268,21 @@
 
     if(match){
       sessionStorage.setItem(match.flag, '1');
-      window.location.href = match.redirect;
+      // o visual personalizado vale só para a conta que o pediu (sempre limpa o anterior)
+      sessionStorage.removeItem('cp_tema_fla');
+      if(match.tema === 'fla') sessionStorage.setItem('cp_tema_fla', '1');
+
+      if(match.saudacao){
+        // mostra a janela de saudação e só entra no painel quando clicar no botão
+        document.getElementById('saudacaoTexto').textContent = match.saudacao;
+        const btn = document.getElementById('saudacaoBtn');
+        btn.textContent = match.botao || 'OK';
+        document.getElementById('saudacao').classList.add('aberta');
+        btn.onclick = ()=>{ window.location.href = match.redirect; };
+        btn.focus();
+      } else {
+        window.location.href = match.redirect;
+      }
     } else {
       errorBox.classList.add('show');
       card.classList.remove('shake');

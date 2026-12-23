@@ -46,10 +46,33 @@ OBSERVAÇÕES
 - Se aparecer "O Firebase recusou o envio (erro 401/403)": as regras do passo 3 não foram publicadas.
 - Se aparecer "Sem acesso ao Firebase": a internet caiu ou a rede da unidade bloqueia firebaseio.com.
 
-TEMA DE NATAL
-=============
-O visual de Natal (neve, guirlanda de luzes, faixa de bengala doce, cores de Natal) fica ligado pelo config.js:
-      window.CHAMADOR_TEMA = 'natal';
-Depois das festas, para voltar ao visual normal, deixe assim e envie o config.js de novo:
-      window.CHAMADOR_TEMA = '';
-Os arquivos novos do tema são: tema.js (e a linha no config.js).
+TEMAS DE NATAL E ANO NOVO
+=========================
+O visual das telas é escolhido no config.js, na linha:
+      window.CHAMADOR_TEMA = 'auto';
+Opções:
+   'auto'    muda sozinho pela data do aparelho: Natal de 1 a 25/12, Ano Novo (fogos de artifício)
+             de 26/12 a 06/01 e visual normal no resto do ano.
+   'natal'   sempre Natal (neve, guirlanda de luzes, faixa de bengala doce).
+   'anonovo' sempre Ano Novo (fogos pequenos, azul-noite e dourado).
+   ''        visual normal, sem decoração.
+Depois de mudar, envie o config.js de novo para o GitHub e dê Ctrl+F5.
+Se a TV estiver com a data errada, o modo 'auto' também escolherá o tema errado.
+Arquivos do tema: tema.js e a linha CHAMADOR_TEMA no config.js.
+
+NÚMERO DA VERSÃO (versao.js)
+============================
+O número que aparece no rodapé de todas as telas ("Versão 1.026 — Desenvolvido e programado por ...")
+vem de UM só arquivo: versao.js, na linha
+      window.CHAMADOR_VERSAO = '1.026';
+Quando uma tela mudar, basta enviar ao GitHub: a tela alterada + o versao.js com o número novo.
+Não é preciso reenviar as outras telas. Se o versao.js não for enviado, o rodapé mostra só o
+"Desenvolvido e programado por ..." (sem número).
+
+MARCA D'ÁGUA DO FLAMENGO (login enfermeirosFla)
+===============================================
+No painel desse login aparece uma marca d'água no canto inferior direito.
+Para usar o escudo, coloque na MESMA pasta das telas (no GitHub) uma imagem chamada:
+      escudo-fla.png      (de preferência com fundo transparente, uns 600 x 600 pixels)
+   ou escudo-fla.svg
+Ela aparece automaticamente (bem clarinha). Sem o arquivo, aparece uma bola listrada com "MENGÃO".

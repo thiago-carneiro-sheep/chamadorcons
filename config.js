@@ -9,6 +9,8 @@
 // ============================================================
 window.CHAMADOR_DB = 'https://chamador-ubs-default-rtdb.firebaseio.com';
 
-// Tema visual. 'natal' = decoração de Natal (neve, guirlanda, cores).
-// Deixe vazio ('') para voltar ao visual normal depois das festas.
-window.CHAMADOR_TEMA = 'natal';
+// Tema visual (decoração das telas):
+//   'auto'    = muda sozinho pela data: Natal (1 a 25/12), Ano Novo (26/12 a 06/01) e normal no resto do ano
+//   'natal'   = sempre Natal        'anonovo' = sempre Ano Novo (fogos de artifício)
+//   ''        = visual normal, sem decoração
+window.CHAMADOR_TEMA = 'auto';
