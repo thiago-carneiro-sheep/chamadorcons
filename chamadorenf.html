@@ -294,6 +294,7 @@
 </style>
 <script src="versao.js"></script>
 <script src="tema.js"></script>
+<script src="calendario.js"></script>
 </head>
 <body>
 
@@ -542,6 +543,16 @@
     btn.addEventListener('click', ()=> applyTeam(btn.dataset.team));
   });
 
+  // selo e título do cabeçalho personalizados pelo login (ex.: ipeazul mostra "Ipê Azul" no lugar de "ENF")
+  try{
+    const rotulo = sessionStorage.getItem('cp_rotulo');
+    const selo = document.querySelector('.brand .mark');
+    if(rotulo && selo) selo.textContent = rotulo;
+    const titulo = sessionStorage.getItem('cp_titulo');
+    const h1 = document.querySelector('.brand h1');
+    if(titulo && h1) h1.textContent = titulo;
+  }catch(err){}
+
   const dot = document.getElementById('dot');
   const statusText = document.getElementById('statusText');
   function setStatus(state){
@@ -611,6 +622,9 @@
   document.getElementById('logoutBtn').addEventListener('click', ()=>{
     sessionStorage.removeItem('cp_auth_chamadorenf');
     sessionStorage.removeItem('cp_tema_fla');
+    sessionStorage.removeItem('cp_calendario');
+    sessionStorage.removeItem('cp_rotulo');
+    sessionStorage.removeItem('cp_titulo');
     window.location.href = 'index.html';
   });
   document.getElementById('codeSave').addEventListener('click', ()=>{

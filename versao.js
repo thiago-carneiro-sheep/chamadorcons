@@ -1,7 +1,7 @@
 /* versao.js — NÚMERO DA VERSÃO DO SISTEMA (um só lugar).
    Para mudar a versão em TODAS as telas, altere só a linha abaixo e envie este arquivo ao GitHub.
    Cada tela lê este número e mostra no rodapé: "Versão X — Desenvolvido e programado por ..." */
-window.CHAMADOR_VERSAO = '1.028';
+window.CHAMADOR_VERSAO = '1.032';
 
 (function(){
   function aplicar(){

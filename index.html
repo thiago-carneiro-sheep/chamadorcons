@@ -242,6 +242,8 @@
     // mesmo painel dos enfermeiros, com visual rubro-negro e janela de saudação ao entrar
     { user: 'enfermeirosfla', pass: 'fla123', redirect: 'chamadorenf.html',     flag: 'cp_auth_chamadorenf',
       tema: 'fla', saudacao: 'Saudações Rubro-Negra Susana!', botao: 'SRN' },
+    // mesmo painel dos enfermeiros, com uma aba extra de Calendário (escalas)
+    { user: 'ipeazul',        pass: 'azul123', redirect: 'chamadorenf.html',     flag: 'cp_auth_chamadorenf', calendario: true, rotulo: 'Ipê Azul', titulo: 'Chamada de Pacientes — Equipe Ipê Azul' },
   ];
 
   const eyeBtn = document.getElementById('eyeBtn');
@@ -263,7 +265,7 @@
     const pass = document.getElementById('pass').value;
 
     // usuário sem diferenciar maiúsculas/acentos (ex.: "ação" = "acao")
-    const userNorm = user.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const userNorm = user.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s_-]+/g, '');
     const match = ACCOUNTS.find(a => a.user === userNorm && a.pass === pass);
 
     if(match){
@@ -271,6 +273,15 @@
       // o visual personalizado vale só para a conta que o pediu (sempre limpa o anterior)
       sessionStorage.removeItem('cp_tema_fla');
       if(match.tema === 'fla') sessionStorage.setItem('cp_tema_fla', '1');
+      // aba de calendário: também vale só para a conta que pediu
+      sessionStorage.removeItem('cp_calendario');
+      if(match.calendario) sessionStorage.setItem('cp_calendario', '1');
+      // texto do selo do cabeçalho do painel (ex.: "Ipe Azul" no lugar de "ENF")
+      sessionStorage.removeItem('cp_rotulo');
+      if(match.rotulo) sessionStorage.setItem('cp_rotulo', match.rotulo);
+      // título do cabeçalho do painel (ex.: "Chamada de Pacientes — Equipe Ipê Azul")
+      sessionStorage.removeItem('cp_titulo');
+      if(match.titulo) sessionStorage.setItem('cp_titulo', match.titulo);
 
       if(match.saudacao){
         // mostra a janela de saudação e só entra no painel quando clicar no botão

@@ -76,3 +76,9 @@ Para usar o escudo, coloque na MESMA pasta das telas (no GitHub) uma imagem cham
       escudo-fla.png      (de preferência com fundo transparente, uns 600 x 600 pixels)
    ou escudo-fla.svg
 Ela aparece automaticamente (bem clarinha). Sem o arquivo, aparece uma bola listrada com "MENGÃO".
+
+LOGIN ipeazul E ABA DE CALENDÁRIO (calendario.js)
+=================================================
+Usuário: ipeazul (também vale "ipe azul" e "Ipê Azul")   Senha: azul123
+Abre o painel dos enfermeiros, com uma aba extra "Calendário" (Escalas 2027).
+Para atualizar as escalas, edite as listas T, E e N no começo do calendario.js e envie o arquivo ao GitHub.
